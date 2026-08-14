@@ -1,5 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import type { TypeOrmModuleOptions } from '@nestjs/typeorm';
+import { join } from 'path';
 
 export const typeOrmConfig = (configService: ConfigService) : TypeOrmModuleOptions => ({
   type: 'postgres',
@@ -8,5 +9,6 @@ export const typeOrmConfig = (configService: ConfigService) : TypeOrmModuleOptio
   username: configService.get('DATABASE_USER'),
   password: configService.get('DATABASE_PASS'),
   database: configService.get('DATABASE_NAME'),
-  logging: true
+  logging: true,
+  entities: [join(__dirname, '/../**/*.entity.{js,ts}')],
 });
