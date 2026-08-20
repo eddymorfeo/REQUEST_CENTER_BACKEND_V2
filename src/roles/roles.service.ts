@@ -1,26 +1,57 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, QueryFailedError } from 'typeorm';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
+import { Role } from './entities/role.entity';
 
 @Injectable()
 export class RolesService {
-  create(createRoleDto: CreateRoleDto) {
-    return 'This action adds a new role';
+
+  constructor(
+    @InjectRepository(Role) private readonly roleRepository: Repository<Role>
+  ) {}
+
+async create(createRoleDto: CreateRoleDto) {
+  try {
+    return await this.roleRepository.save(createRoleDto);
+  } catch (error: unknown) {
+    if (
+      error instanceof QueryFailedError &&
+      (error.driverError as { code?: string }).code === '23505'
+    ) {
+      throw new ConflictException(
+        "Ya existe un rol con el código " + createRoleDto.code,
+      );
+    }
+
+    throw error;
   }
+}
 
   findAll() {
-    return `This action returns all roles`;
+    return this.roleRepository.find();
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} role`;
+  async findOne(id: string) {
+    const role = await this.roleRepository.findOneBy({ id}); 
+    if (!role) {
+          throw new NotFoundException('Rol no encontrado');
+        }
+    return role;
   }
 
-  update(id: number, updateRoleDto: UpdateRoleDto) {
-    return `This action updates a #${id} role`;
+  async update(id: string, updateRoleDto: UpdateRoleDto) {
+    const role = await this.findOne(id);
+    role.name = updateRoleDto.name;
+    role.code = updateRoleDto.code;
+    role.is_active = updateRoleDto.is_active ?? role.is_active;
+    return this.roleRepository.save(role);
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} role`;
+  async remove(id: string) {
+    const role = await this.findOne(id);
+    await this.roleRepository.remove(role);
+    return 'Rol "'+ role.name + '" eliminado correctamente';
   }
 }
