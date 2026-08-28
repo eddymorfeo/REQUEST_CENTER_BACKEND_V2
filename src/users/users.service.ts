@@ -1,5 +1,6 @@
 import { NotFoundException, Injectable, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import * as bcrypt from 'bcrypt';
 import { Repository, QueryFailedError } from 'typeorm';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -8,13 +9,32 @@ import { User } from './entities/user.entity';
 @Injectable()
 export class UsersService {
 
+  private readonly passwordSaltRounds = 12;
+
   constructor(
     @InjectRepository(User) private readonly userRepository: Repository<User>
   ) {}
 
   async create(createUserDto: CreateUserDto) {
+    const { password, ...userData } = createUserDto;
+    const passwordHash = await bcrypt.hash(
+      password,
+      this.passwordSaltRounds,
+    );
+    const user = this.userRepository.create({
+      ...userData,
+      passwordHash,
+    });
+
     try {
-      return await this.userRepository.save(createUserDto);
+      const savedUser = await this.userRepository.save(user);
+      const {
+        passwordHash: storedPasswordHash,
+        ...userWithoutPasswordHash
+      } = savedUser;
+      void storedPasswordHash;
+
+      return userWithoutPasswordHash;
     } catch (error: unknown) {
       if (
         error instanceof QueryFailedError &&

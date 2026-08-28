@@ -9,7 +9,8 @@ import { Role } from './entities/role.entity';
 export class RolesService {
 
   constructor(
-    @InjectRepository(Role) private readonly roleRepository: Repository<Role>
+    @InjectRepository(Role) 
+    private readonly roleRepository: Repository<Role>
   ) {}
 
 async create(createRoleDto: CreateRoleDto) {
